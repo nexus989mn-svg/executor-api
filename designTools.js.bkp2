@@ -1,0 +1,47 @@
+module.exports = [
+{
+id:"adobe",
+name:"Adobe Express",
+url:"https://new.express.adobe.com/"
+},
+{
+id:"vistacreate",
+name:"VistaCreate",
+url:"https://create.vista.com/"
+},
+{
+id:"kittl",
+name:"Kittl",
+url:"https://www.kittl.com/"
+},
+{
+id:"designer",
+name:"Microsoft Designer",
+url:"https://designer.microsoft.com/"
+},
+{
+id:"photopea",
+name:"Photopea",
+url:"https://www.photopea.com/"
+},
+{
+id:"pixlr",
+name:"Pixlr",
+url:"https://pixlr.com/"
+},
+{
+id:"desygner",
+name:"Desygner",
+url:"https://desygner.com/"
+},
+{
+id:"figma",
+name:"Figma",
+url:"https://www.figma.com/"
+},
+{
+id:"canva",
+name:"Canva",
+url:"https://www.canva.com/"
+}
+];

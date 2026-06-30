@@ -1,0 +1,219 @@
+const express = require("express");
+const { chromium } = require("playwright");
+
+const app = express();
+app.use(express.json());
+
+let browser = null;
+let page = null;
+
+async function startBrowser() {
+  if (browser) {
+    try {
+      await browser.close();
+    } catch {}
+  }
+
+  console.log("Iniciando Chromium...");
+
+  browser = await chromium.launch({
+    executablePath: "/usr/bin/chromium-browser",
+    headless: false,
+    args: [
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+      "--disable-software-rasterizer",
+      "--disable-features=VizDisplayCompositor",
+      "--start-maximized"
+    ]
+  });
+
+  page = await browser.newPage({
+    viewport: null
+  });
+
+  browser.on("disconnected", async () => {
+    console.log("Chromium fechou. Reiniciando...");
+    browser = null;
+    page = null;
+
+    setTimeout(async () => {
+      try {
+        await startBrowser();
+      } catch (e) {
+        console.error(e);
+      }
+    }, 3000);
+  });
+
+  console.log("Chromium iniciado com sucesso.");
+}
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: browser ? "online" : "offline"
+  });
+});
+
+app.post("/execute", async (req, res) => {
+  try {
+    if (!page) {
+      return res.status(503).json({
+        success: false,
+        error: "Browser não iniciado."
+      });
+    }
+
+    const {
+      action,
+      actions,
+      url,
+      selector,
+      text
+    } = req.body;
+
+    async function run(step){
+
+      switch(step.action){
+
+        case "goto":
+          await page.goto(step.url,{
+            waitUntil:"domcontentloaded",
+            timeout:60000
+          });
+          break;
+
+        case "click":
+          await page.click(step.selector);
+          break;
+
+        case "type":
+          await page.fill(step.selector,step.text);
+          break;
+
+        case "wait":
+          await page.waitForSelector(step.selector,{
+            timeout:60000
+          });
+          break;
+
+        case "press":
+          await page.keyboard.press(step.text);
+          break;
+
+        case "scroll":
+          await page.mouse.wheel(0,Number(step.text||1000));
+          break;
+
+        case "screenshot":
+          await page.screenshot({
+            path:"/tmp/executor.png",
+            fullPage:true
+          });
+          break;
+
+        case "extractText":
+          return {
+            text:await page.locator(step.selector).innerText()
+          };
+
+      }
+
+      return {};
+    }
+
+    if(Array.isArray(actions)){
+
+      const result=[];
+
+      for(const step of actions){
+        result.push(await run(step));
+      }
+
+      return res.json({
+        success:true,
+        current:page.url(),
+        result
+      });
+    }
+
+    switch (action) {
+
+      case "goto":
+        await page.goto(url, {
+          waitUntil: "domcontentloaded",
+          timeout: 60000
+        });
+        break;
+
+      case "click":
+        await page.click(selector);
+        break;
+
+      case "type":
+        await page.fill(selector, text);
+        break;
+
+      case "wait":
+        await page.waitForSelector(selector,{
+          timeout:60000
+        });
+        break;
+
+      case "press":
+        await page.keyboard.press(text);
+        break;
+
+      case "scroll":
+        await page.mouse.wheel(0, Number(text || 1000));
+        break;
+
+      case "screenshot":
+        await page.screenshot({
+          path:"/tmp/executor.png",
+          fullPage:true
+        });
+        break;
+
+      case "extractText":
+        return res.json({
+          success:true,
+          text:await page.locator(selector).innerText()
+        });
+
+      default:
+        return res.status(400).json({
+          success:false,
+          error:"Ação inválida."
+        });
+    }
+
+    res.json({
+      success:true,
+      current:page.url()
+    });
+
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      error: err.message
+    });
+  }
+});
+
+(async () => {
+  try {
+    await startBrowser();
+
+    app.listen(3000, () => {
+      console.log("Executor API iniciada na porta 3000");
+    });
+
+  } catch (err) {
+    console.error("Falha ao iniciar:", err);
+    process.exit(1);
+  }
+})();

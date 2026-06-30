@@ -1,0 +1,103 @@
+const browser=require("./browser");
+const BrowserManager=require("./browserManager");
+const browserManager=BrowserManager(browser);
+
+const memory=require("./memory");
+const tools=require("./toolManager");
+const login=require("./loginManager");
+const loop=require("./loopEngine");
+const registry=require("./skillRegistry");
+const openTool=require("./openTool");
+
+class Executor{
+
+async execute(plan){
+
+const page=await browserManager.getPage();
+
+const tool=tools.find(plan.goal);
+
+memory.start(plan);
+
+memory.add("Ferramenta",tool);
+
+await openTool.open(page,tool);
+
+const session=await login.ensure(page,tool);
+
+memory.add("Sessão",session);
+
+const result=await loop.run(page,plan,{
+
+login:async()=>{
+
+return{
+done:true,
+success:false,
+message:"Necessário login."
+};
+
+},
+
+createProject:async()=>{
+
+const fn=registry.get(tool.id,"createProject");
+
+if(!fn){
+
+return{
+done:true,
+success:false,
+message:"Skill inexistente."
+};
+
+}
+
+const r=await fn(page);
+
+memory.add("Skill",r);
+
+return{
+
+done:r.success||false,
+result:r
+
+};
+
+},
+
+editProject:async()=>{
+
+return{
+
+done:true,
+result:{
+message:"Editor aberto."
+}
+
+};
+
+},
+
+analyze:async()=>{
+
+return{
+
+done:true,
+result:{
+message:"Tela analisada."
+}
+
+};
+
+}
+
+});
+
+return memory.finish(result);
+
+}
+
+}
+
+module.exports=new Executor();

@@ -1,0 +1,42 @@
+const { chromium } = require("playwright");
+
+class Browser {
+
+  constructor() {
+    this.browser = null;
+    this.context = null;
+    this.page = null;
+  }
+
+  async start() {
+
+    if (this.browser) return;
+
+    this.browser = await chromium.launch({
+      executablePath: "/usr/bin/chromium-browser",
+      headless: false,
+      args: [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--start-maximized"
+      ]
+    });
+
+    this.context = await this.browser.newContext({
+      viewport: null
+    });
+
+    this.page = await this.context.newPage();
+
+    console.log("Browser iniciado.");
+
+  }
+
+  getPage() {
+    return this.page;
+  }
+
+}
+
+module.exports = new Browser();

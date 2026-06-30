@@ -1,0 +1,28 @@
+const canva=require("./canvaSkill");
+
+class SkillRegistry{
+
+constructor(){
+
+this.skills={
+
+canva:{
+createProject:canva.createProject.bind(canva)
+}
+
+};
+
+}
+
+get(toolId,action){
+
+if(!this.skills[toolId])
+return null;
+
+return this.skills[toolId][action]||null;
+
+}
+
+}
+
+module.exports=new SkillRegistry();
